@@ -1,51 +1,35 @@
-using Unity.VisualScripting;
 using UnityEngine;
 
 public class EnemyShoot : MonoBehaviour
 {
-
-    [Header("STATES")]
-    [SerializeField] private PatrolState patrol;
-
-    [SerializeField] private CombatState combat;
-
-    [SerializeField] private AlertState alert;
-
-    [SerializeField] private FindCoverState findCover;
-
-    private StateMachine stateMachine;
+    public int damage;
+    public Vector3 Spread = Vector3.zero;
+    [SerializeField] private int maxAmmo = 10;
+    public int currentAmmo = 0;
 
     private void Start()
     {
-        //Crear y guardar una máquina de estados
-        stateMachine = new StateMachine();
-
-        //Empezar en un estado
-        stateMachine.ChangeState(findCover);
-
-        //Configurar las transiciones entre estados
-        stateMachine.AddTransition(patrol, alert, TransitionType.PlayerDetected); //PATROL --> ALERT
-        
-        stateMachine.AddTransition(alert, combat, TransitionType.PlayerDetected); //ALERT --> COMBAT
-                                                                                  
-        stateMachine.AddTransition(alert, patrol, TransitionType.PlayerDetected); //ALERT --> PATROL
-
+        currentAmmo = maxAmmo;
     }
 
-    private void Update()
-    {
-        //Se llama a la función Update de la máquina de estados
-        stateMachine.Update();
+    public void ShootAtTarget(Transform target)
+    {if(currentAmmo <= 0)
+        {
+            return;
+        }
+
+        currentAmmo--;
+
+        Vector3 _dirToTarget = target.position - transform.position;
+        if(Physics.Raycast(transform.position, _dirToTarget, out RaycastHit hit))
+        {
+            Debug.Log($"Le he dado a {hit.collider}");
+        }
+        Debug.DrawRay(transform.position, _dirToTarget, Color.hotPink, 1);
     }
 
-    //Dibujar los rangos de efecto de combat, patrol, alert
-    private void OnDrawGizmos()
+    public void Reload()
     {
-        Gizmos.color = Color.red;
-        Gizmos.DrawWireSphere(transform.position, combat.attackRange);
-        Gizmos.color = Color.navajoWhite;
-        Gizmos.DrawWireSphere(transform.position, patrol.detectionRange);
-        Gizmos.color = Color.greenYellow;
-        Gizmos.DrawWireSphere(transform.position, alert.hearingRange);
+        currentAmmo = maxAmmo;
     }
 }

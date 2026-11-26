@@ -5,7 +5,9 @@ public enum TransitionType
     None,
     PlayerDetected,
     PlayerLost,
-    BehindCover
+    BehindCover,
+    Timeout,
+    OutOfCombat
 }
 
 public class StateTransition

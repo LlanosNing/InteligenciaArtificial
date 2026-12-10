@@ -1,10 +1,15 @@
 using UnityEngine;
 using UnityEngine.AI;
 
+public enum EnemyState
+{
+    Combat, Attacking, Blocking
+}
 public class ComplexEnemy : MonoBehaviour
 {
     [SerializeField] private Transform target;
     [Header("COMBAT")]
+    [SerializeField] private EnemyState state;
     //Distancia en la cual empieza a estar en rango de "combate" y moverse alrededor poco a poco
     [SerializeField] private float combatRange = 3;
     //Posibles valores de rotación para calcular la posición alrededor del objetivo
@@ -12,8 +17,18 @@ public class ComplexEnemy : MonoBehaviour
     [SerializeField] private float lookAtTargetSpeed = 4;
     //Tiempo que espera antes de moverse alrededor de un objetivo
     [SerializeField] private Vector2 moveAroundTimeInterval = new Vector2(1.5f, 2);
+    //Velocidad del agente cuando se impulsa para atacar
+    [SerializeField] private float attackImpulseSpeed = 10;
+    //Velocidad del agente por defecto cuando está en combate
+    [SerializeField] private float combatMovementSpeed = 1.5f;
+    //Distancia a la que se parará cuando se impulse para atacar
+    [SerializeField] private float attackStopDistance = 1.5f;
+    //Tiempo de espera aleatorio antes de atacar
+    [SerializeField] private Vector2 attackTimeInterval = new Vector2(2, 3);
 
     private float timeToMoveAround;
+    private float timeToAttack;
+
     private NavMeshAgent agent;
 
     private void Start()
@@ -21,12 +36,32 @@ public class ComplexEnemy : MonoBehaviour
         agent = GetComponent<NavMeshAgent>();
         //No queremos que el agente se mire hacia donde se mueve mientras está en combate
         agent.updateRotation = false;
+        agent.speed = combatMovementSpeed;
+        //Para que no ataque nada más empezar el combate, se inicializa el timer
+        timeToAttack = Time.time + Random.Range(attackTimeInterval.x, attackTimeInterval.y);
     }
 
     private void Update()
     {
+        switch (state)
+        {
+            //COMBATE
+            case EnemyState.Combat:
+                MoveAroundTarget();
+                LookAtTarget();
+                TryToAttack();
+                break;
+
+            //ATACANDO
+            case EnemyState.Attacking:
+                break;
+
+            //BLOQUEA BLOQUEA
+            case EnemyState.Blocking:
+                break;
+        }
+
         MoveAroundTarget();
-        LookAtTarget();
     }
     void LookAtTarget()
     {
@@ -59,12 +94,48 @@ public class ComplexEnemy : MonoBehaviour
         }
     }
 
+    void TryToAttack()
+    {
+        if(Time.time >= timeToAttack)
+        {
+            Attack();
+        }
+    }
+
+    void Attack()
+    {
+        //Cambiar estado a ATACANDO
+        state = EnemyState.Attacking;
+        Vector3 dirToTarget = transform.position - target.position;
+        dirToTarget.y = 0;
+        //Calcular una posición cercana al objetivo pero sin llegar a ser la misma para que no se choque
+        Vector3 attackDestination = target.position + dirToTarget.normalized * attackStopDistance;
+        //Cambiar la velocidad para simular el impulso y moverlo a la posición cercana
+        agent.speed = attackImpulseSpeed;
+        agent.SetDestination(attackDestination);
+        Invoke("EndAttack", 2);
+    }
+
+    public void EndAttack()
+    {
+        //Cambiar estado a COMBAT
+        state = EnemyState.Combat;
+        agent.speed = combatMovementSpeed;
+        //Cuando ha terminado de atacar, vuelve a inicializar el timer de ataque
+        timeToAttack = Time.time + Random.Range(attackTimeInterval.x, attackTimeInterval.y);
+    }
+
     private void OnDrawGizmos()
     {
         if(target != null)
         {
-            Gizmos.color = Color.rebeccaPurple;
+            //Rango de combate
+            Gizmos.color = Color.yellowGreen;
             Gizmos.DrawWireSphere(target.position, combatRange);
+
+            //Distancia de ataque cuando se acerca
+            Gizmos.color = Color.hotPink;
+            Gizmos.DrawWireSphere(target.position, attackStopDistance);
         }
     }
 }

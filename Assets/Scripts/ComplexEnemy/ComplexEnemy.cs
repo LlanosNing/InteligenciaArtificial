@@ -25,15 +25,18 @@ public class ComplexEnemy : MonoBehaviour
     [SerializeField] private float attackStopDistance = 1.5f;
     //Tiempo de espera aleatorio antes de atacar
     [SerializeField] private Vector2 attackTimeInterval = new Vector2(2, 3);
+    [SerializeField] private float blockChance = .5f;
 
     private float timeToMoveAround;
     private float timeToAttack;
 
     private NavMeshAgent agent;
+    private PlayerAttackDetector attackDetector;
 
     private void Start()
     {
         agent = GetComponent<NavMeshAgent>();
+        attackDetector = GetComponent<PlayerAttackDetector>();
         //No queremos que el agente se mire hacia donde se mueve mientras está en combate
         agent.updateRotation = false;
         agent.speed = combatMovementSpeed;
@@ -50,6 +53,7 @@ public class ComplexEnemy : MonoBehaviour
                 MoveAroundTarget();
                 LookAtTarget();
                 TryToAttack();
+                DetectPlayerAttacks();
                 break;
 
             //ATACANDO
@@ -123,6 +127,27 @@ public class ComplexEnemy : MonoBehaviour
         agent.speed = combatMovementSpeed;
         //Cuando ha terminado de atacar, vuelve a inicializar el timer de ataque
         timeToAttack = Time.time + Random.Range(attackTimeInterval.x, attackTimeInterval.y);
+    }
+    
+    void DetectPlayerAttacks()
+    {
+        //Comprueba si detecta algún ataque del jugador
+        bool attackDetected = attackDetector.Detect();
+        if(attackDetected == true)
+        {
+            TryBlockAttack();
+        }
+    }
+
+    void TryBlockAttack()
+    {
+        //Calcula si bloquea el ataque o no
+        if(Random.Range(0f, 1f) <= blockChance)
+        {
+            Debug.Log("PARREAME ESTA");
+            //Cambiamos el estado a BLOQUEANDO
+            state = EnemyState.Blocking;
+        }
     }
 
     private void OnDrawGizmos()

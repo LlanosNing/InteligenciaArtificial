@@ -119,7 +119,8 @@ public class ComplexEnemy : MonoBehaviour
         //Cambiar la velocidad para simular el impulso y moverlo a la posición cercana
         agent.speed = attackImpulseSpeed;
         agent.SetDestination(attackDestination);
-        Invoke("EndAttack", 2);
+        //Animación de ataque
+        anim.SetTrigger("Attack");
     }
 
     public void EndAttack()
@@ -157,6 +158,7 @@ public class ComplexEnemy : MonoBehaviour
     {
         //Cambiamos el estado a COMBATE
         state = EnemyState.Combat;
+        Attack();
     }
 
     private void OnDrawGizmos()
